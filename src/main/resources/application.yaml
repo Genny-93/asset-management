@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: asset-management
+  datasource:
+    url: jdbc:postgresql://localhost:5433/asset-management
+    username: postgres
+    password: postgres
