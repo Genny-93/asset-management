@@ -5,3 +5,10 @@ spring:
     url: jdbc:postgresql://localhost:5433/asset-management
     username: postgres
     password: postgres
+  jpa:
+  # Mostra le query SQL generate da Hibernate nella console (utile per debug)
+    show-sql: true
+    hibernate:
+      # ddl-auto: definisce come gestire lo schema del DB all'avvio
+      # update: crea le tabelle mancanti o aggiorna le esistenti senza cancellare i dati
+      ddl-auto: validate
