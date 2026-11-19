@@ -1,0 +1,19 @@
+package com.iagemini.asset_management.repository;
+
+
+import com.iagemini.asset_management.model.entity.Employee;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+
+    boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsByBadgeNumberIgnoreCase(String badgeNumber);
+
+    List<Employee> findAllByActiveTrue();
+
+}

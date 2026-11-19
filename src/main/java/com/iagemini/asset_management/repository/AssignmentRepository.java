@@ -1,0 +1,17 @@
+package com.iagemini.asset_management.repository;
+
+import com.iagemini.asset_management.model.entity.Assignment;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
+
+    Optional<Assignment> findByDevice_IdAndEndDateIsNull(Long idDevice);
+
+    List<Assignment> findAllByEmployee_IdAndEndDateIsNull(Long idEmployee);
+
+}
