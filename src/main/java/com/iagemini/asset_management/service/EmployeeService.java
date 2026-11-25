@@ -31,12 +31,11 @@ public class EmployeeService {
     public Employee createEmployee(EmployeeInputDto inputDto) {
         Employee newEmployee;
         if (employeeRepository.existsByBadgeNumberIgnoreCase(inputDto.getBadgeNumber()) || employeeRepository.existsByEmailIgnoreCase(inputDto.getEmail()))
-            new IllegalArgumentException("Email o BadgeNumber già esistenti");
+            throw new IllegalArgumentException("Email o BadgeNumber già esistenti");
         newEmployee = employeeMapper.toEmployee(inputDto);
         newEmployee.setActive(Boolean.TRUE);
         newEmployee.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
-        employeeRepository.save(newEmployee);
-        return newEmployee;
+        return employeeRepository.save(newEmployee);
     }
 
     //getEmployeeById: recupera il dipendente o lancia eccezione se non trovato.
@@ -58,7 +57,7 @@ public class EmployeeService {
         Employee employee = getEmployeeById(id);
         //controlla tramite assignmentrepository che non abbia assegnazioni ancora aperte
         if (!assignmentRepository.findAllByEmployee_IdAndEndDateIsNull(id).isEmpty())
-            new IllegalStateException("Il dipendente ha ancora dei dispositivi assegnati");
+            throw new IllegalStateException("Il dipendente ha ancora dei dispositivi assegnati");
         employee.setActive(Boolean.FALSE);
         employee.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         return employeeRepository.save(employee);

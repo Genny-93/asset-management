@@ -1,19 +1,105 @@
 package com.iagemini.asset_management.service;
 
 
+import com.iagemini.asset_management.model.entity.Assignment;
+import com.iagemini.asset_management.model.entity.Device;
+import com.iagemini.asset_management.model.entity.DeviceStatus;
+import com.iagemini.asset_management.model.entity.Employee;
 import com.iagemini.asset_management.repository.AssignmentRepository;
+import com.iagemini.asset_management.repository.DeviceRepository;
+import com.iagemini.asset_management.repository.EmployeeRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+@Transactional
 @Service
 public class AssignmentService {
 
     private final AssignmentRepository assignmentRepository;
+    private final DeviceRepository deviceRepository;
+    private final EmployeeRepository employeeRepository;
 
 
-    public AssignmentService(AssignmentRepository assignmentRepository) {
+    public AssignmentService(AssignmentRepository assignmentRepository, DeviceRepository deviceRepository, EmployeeRepository employeeRepository) {
         this.assignmentRepository = assignmentRepository;
+        this.deviceRepository = deviceRepository;
+        this.employeeRepository = employeeRepository;
+    }
+
+/*
+Assegnazione di un dispositivo: il sistema deve permettere di affidare un dispositivo a un dipendente, registrando il momento in cui l'assegnazione inizia.
+L'operazione è consentita solo se il dipendente è attivo e il dispositivo è effettivamente disponibile. Una volta assegnato, il dispositivo non deve più risultare disponibile per altri.*/
+
+    public Assignment createDeviceAssignment(Long idEmployee, Long idDevice) {
+
+        Assignment newAssignment = new Assignment();
+        Employee employee = employeeRepository.findById(idEmployee).orElseThrow(() -> new NoSuchElementException("Dipendente non trovato"));
+        Device device = getDevice(idDevice);
+
+        // Funziona perché in Java ogni costante enum viene istanziata una sola volta dalla JVM (singleton).
+        // Poiché == per gli oggetti confronta i riferimenti in memoria ed è null-safe, è preferibile rispetto a .equals().
+        if (employee.getActive() && (device.getStatus() == DeviceStatus.AVAILABLE)) {
+            newAssignment.setDevice(device);
+            newAssignment.setEmployee(employee);
+            newAssignment.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+            newAssignment.setStartDate(OffsetDateTime.now(ZoneOffset.UTC));
+
+            assignmentRepository.save(newAssignment);
+
+            updateStatusDevice(device);
+            return newAssignment;
+        }
+        throw new IllegalStateException("Dispositivo non assegnabile o dipendente non attivo");
+
     }
 
 
-    
+
+
+
+/*Restituzione di un dispositivo: il sistema deve permettere di chiudere un'assegnazione in corso quando il dispositivo viene riconsegnato, registrando il momento della restituzione e
+rendendo il dispositivo nuovamente disponibile. Non deve essere possibile effettuare la restituzione di un dispositivo che non ha un'assegnazione aperta.*/
+
+    public Assignment deviceReturn(Long idAssignment) {
+        Assignment assignment = assignmentRepository.findById(idAssignment).orElseThrow(() -> new NoSuchElementException("Assegnazione non trovata"));
+        if (assignment.getEndDate() != null) throw new IllegalStateException("Assegnazione già chiusa");
+        assignment.setEndDate(OffsetDateTime.now(ZoneOffset.UTC));
+        assignment.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        Device device = assignment.getDevice();
+        device.setStatus(DeviceStatus.AVAILABLE);
+        device.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        deviceRepository.save(device);
+        return assignmentRepository.save(assignment);
+    }
+
+/*Consultazione delle assegnazioni attive: il sistema deve consentire di verificare:
+- tutti i dispositivi attualmente in carico a un determinato dipendente;
+- l'assegnazione attualmente in corso per un determinato dispositivo.*/
+
+    public List<Device> getAllDeviceByEmployee(Long idEmployee) {
+        List<Device> deviceList = new ArrayList<>();
+        assignmentRepository.findAllByEmployee_IdAndEndDateIsNull(idEmployee).forEach(assignment -> deviceList.add(assignment.getDevice()));
+        return deviceList;
+    }
+
+    public Assignment getAssignmentByDevice(Long idDevice) {
+        return assignmentRepository.findByDevice_IdAndEndDateIsNull(idDevice).orElseThrow(() -> new NoSuchElementException("Nessuna assegnazione per questo dispositivo"));
+    }
+
+
+    private void updateStatusDevice(Device device) {
+        device.setStatus(DeviceStatus.ASSIGNED);
+        device.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        deviceRepository.save(device);
+    }
+
+    private Device getDevice(Long idDevice) {
+        return deviceRepository.findById(idDevice).orElseThrow(() -> new NoSuchElementException("Device non trovato"));
+    }
 }

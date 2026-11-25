@@ -26,7 +26,7 @@ public class DeviceService {
     //createDevice: controlla che il serialNumber non sia già presente, imposta lo stato iniziale a AVAILABLE, valorizza createdAt e salva.
 
     public Device createDevice(DeviceInputDto inputDto) {
-        if (deviceRepository.existsBySerialNumberIgnoreCase(inputDto.getSerialNumber())) return null;
+        if (deviceRepository.existsBySerialNumberIgnoreCase(inputDto.getSerialNumber())) throw new IllegalArgumentException("Serial Number già esistente");
 
         Device newDevice = deviceMapper.toDevice(inputDto);
 
@@ -39,7 +39,7 @@ public class DeviceService {
     //getDeviceById: recupera il dispositivo o lancia eccezione se non esiste.
 
     public Device getDeviceById(Long id) {
-        return deviceRepository.findById(id).orElseThrow(NoSuchElementException::new);
+        return deviceRepository.findById(id).orElseThrow(()-> new NoSuchElementException("Id del device non esiste"));
     }
 
     //getDevicesByStatus: filtra per DeviceStatus.
