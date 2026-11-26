@@ -1,9 +1,16 @@
 package com.iagemini.asset_management.dto.employee;
 
 
+import lombok.Getter;
+import lombok.Setter;
+
 import java.time.OffsetDateTime;
 
+@Getter
+@Setter
 public class EmployeeOutputDto {
+
+    private Long id;
 
     private String name;
 

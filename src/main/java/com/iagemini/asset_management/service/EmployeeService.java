@@ -1,6 +1,7 @@
 package com.iagemini.asset_management.service;
 
 import com.iagemini.asset_management.dto.employee.EmployeeInputDto;
+import com.iagemini.asset_management.dto.employee.EmployeeOutputDto;
 import com.iagemini.asset_management.mapper.EmployeeMapper;
 import com.iagemini.asset_management.model.entity.Employee;
 import com.iagemini.asset_management.repository.AssignmentRepository;
@@ -28,39 +29,42 @@ public class EmployeeService {
 
     //createEmployee: controlla che email e badgeNumber non esistano già, imposta active = true, valorizza createdAt e salva.
 
-    public Employee createEmployee(EmployeeInputDto inputDto) {
+    public EmployeeOutputDto createEmployee(EmployeeInputDto inputDto) {
         Employee newEmployee;
         if (employeeRepository.existsByBadgeNumberIgnoreCase(inputDto.getBadgeNumber()) || employeeRepository.existsByEmailIgnoreCase(inputDto.getEmail()))
             throw new IllegalArgumentException("Email o BadgeNumber già esistenti");
         newEmployee = employeeMapper.toEmployee(inputDto);
         newEmployee.setActive(Boolean.TRUE);
         newEmployee.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
-        return employeeRepository.save(newEmployee);
+        return employeeMapper.toOutputDto(employeeRepository.save(newEmployee));
     }
 
     //getEmployeeById: recupera il dipendente o lancia eccezione se non trovato.
 
-    public Employee getEmployeeById(Long id) {
-        return employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Dipendente non trovato con id: " + id));
+    public EmployeeOutputDto getEmployeeById(Long id) {
+        return employeeMapper.toOutputDto(employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Dipendente non trovato con id: " + id)));
     }
 
     //getAllActiveEmployees: restituisce solo i dipendenti attivi.
 
-    public List<Employee> getAllActiveEmployees() {
+    public List<EmployeeOutputDto> getAllActiveEmployees() {
 
-        return employeeRepository.findAllByActiveTrue();
+        return employeeRepository.findAllByActiveTrue()
+                .stream()
+                .map(employee -> employeeMapper.toOutputDto(employee))
+                .toList();
 
     }
 
     //deactivateEmployee (soft delete): recupera il dipendente, controlla tramite AssignmentRepository che non abbia assegnazioni ancora aperte, imposta active = false, aggiorna updatedAt e salva.
-    public Employee deactivateEmployee(Long id) {
-        Employee employee = getEmployeeById(id);
+    public EmployeeOutputDto deactivateEmployee(Long id) {
+        Employee employee = employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Dipendente non trovato con id: " + id));
         //controlla tramite assignmentrepository che non abbia assegnazioni ancora aperte
         if (!assignmentRepository.findAllByEmployee_IdAndEndDateIsNull(id).isEmpty())
             throw new IllegalStateException("Il dipendente ha ancora dei dispositivi assegnati");
         employee.setActive(Boolean.FALSE);
         employee.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
-        return employeeRepository.save(employee);
+        return employeeMapper.toOutputDto(employeeRepository.save(employee));
     }
 
 }

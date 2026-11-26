@@ -1,6 +1,7 @@
 package com.iagemini.asset_management.service;
 
 import com.iagemini.asset_management.dto.device.DeviceInputDto;
+import com.iagemini.asset_management.dto.device.DeviceOutputDto;
 import com.iagemini.asset_management.mapper.DeviceMapper;
 import com.iagemini.asset_management.model.entity.Device;
 import com.iagemini.asset_management.model.entity.DeviceStatus;
@@ -25,37 +26,41 @@ public class DeviceService {
 
     //createDevice: controlla che il serialNumber non sia già presente, imposta lo stato iniziale a AVAILABLE, valorizza createdAt e salva.
 
-    public Device createDevice(DeviceInputDto inputDto) {
-        if (deviceRepository.existsBySerialNumberIgnoreCase(inputDto.getSerialNumber())) throw new IllegalArgumentException("Serial Number già esistente");
+    public DeviceOutputDto createDevice(DeviceInputDto inputDto) {
+        if (deviceRepository.existsBySerialNumberIgnoreCase(inputDto.getSerialNumber()))
+            throw new IllegalArgumentException("Serial Number già esistente");
 
         Device newDevice = deviceMapper.toDevice(inputDto);
 
         newDevice.setStatus(DeviceStatus.AVAILABLE);
         newDevice.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
-        return deviceRepository.save(newDevice);
+        return deviceMapper.toOutputDto(deviceRepository.save(newDevice));
 
     }
 
     //getDeviceById: recupera il dispositivo o lancia eccezione se non esiste.
 
-    public Device getDeviceById(Long id) {
-        return deviceRepository.findById(id).orElseThrow(()-> new NoSuchElementException("Id del device non esiste"));
+    public DeviceOutputDto getDeviceById(Long id) {
+        return deviceMapper.toOutputDto(deviceRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Id del device non esiste")));
     }
 
     //getDevicesByStatus: filtra per DeviceStatus.
 
-    public List<Device> getDevicesByStatus(DeviceStatus status) {
-        return deviceRepository.findAllByStatus(status);
+    public List<DeviceOutputDto> getDevicesByStatus(DeviceStatus status) {
+        return deviceRepository.findAllByStatus(status)
+                .stream()
+                .map(device -> deviceMapper.toOutputDto(device))
+                .toList();
     }
 
     //updateDeviceStatus: recupera il dispositivo, aggiorna stato e updatedAt, e salva.
 
-    public Device updateDeviceStatus(Long id, DeviceStatus status) {
+    public DeviceOutputDto updateDeviceStatus(Long id, DeviceStatus status) {
 
-        Device device = getDeviceById(id);
+        Device device = deviceRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Id del device non esiste"));
         device.setStatus(status);
         device.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
-        return deviceRepository.save(device);
+        return deviceMapper.toOutputDto(deviceRepository.save(device));
 
     }
 
