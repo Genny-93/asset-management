@@ -3,6 +3,8 @@ package com.iagemini.asset_management.service;
 
 import com.iagemini.asset_management.dto.assignment.AssignmentOutputDto;
 import com.iagemini.asset_management.dto.device.DeviceOutputDto;
+import com.iagemini.asset_management.exception.customexception.BusinessRuleException;
+import com.iagemini.asset_management.exception.customexception.ResourceNotFoundException;
 import com.iagemini.asset_management.mapper.AssignmentMapper;
 import com.iagemini.asset_management.mapper.DeviceMapper;
 import com.iagemini.asset_management.model.entity.Assignment;
@@ -19,7 +21,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Transactional
 @Service
@@ -47,7 +48,7 @@ L'operazione è consentita solo se il dipendente è attivo e il dispositivo è e
     public AssignmentOutputDto createDeviceAssignment(Long idEmployee, Long idDevice) {
 
         Assignment newAssignment = new Assignment();
-        Employee employee = employeeRepository.findById(idEmployee).orElseThrow(() -> new NoSuchElementException("Dipendente non trovato"));
+        Employee employee = employeeRepository.findById(idEmployee).orElseThrow(() -> new ResourceNotFoundException("Dipendente non trovato"));
         Device device = getDevice(idDevice);
 
         // Funziona perché in Java ogni costante enum viene istanziata una sola volta dalla JVM (singleton).
@@ -61,7 +62,7 @@ L'operazione è consentita solo se il dipendente è attivo e il dispositivo è e
             updateStatusDevice(device);
             return assignmentMapper.toOutputDto(assignmentRepository.save(newAssignment));
         }
-        throw new IllegalStateException("Dispositivo non assegnabile o dipendente non attivo");
+        throw new BusinessRuleException("Dispositivo non assegnabile o dipendente non attivo");
 
     }
 
@@ -70,8 +71,8 @@ L'operazione è consentita solo se il dipendente è attivo e il dispositivo è e
 rendendo il dispositivo nuovamente disponibile. Non deve essere possibile effettuare la restituzione di un dispositivo che non ha un'assegnazione aperta.*/
 
     public AssignmentOutputDto deviceReturn(Long idAssignment) {
-        Assignment assignment = assignmentRepository.findById(idAssignment).orElseThrow(() -> new NoSuchElementException("Assegnazione non trovata"));
-        if (assignment.getEndDate() != null) throw new IllegalStateException("Assegnazione già chiusa");
+        Assignment assignment = assignmentRepository.findById(idAssignment).orElseThrow(() -> new ResourceNotFoundException("Assegnazione non trovata"));
+        if (assignment.getEndDate() != null) throw new BusinessRuleException("Assegnazione già chiusa");
         assignment.setEndDate(OffsetDateTime.now(ZoneOffset.UTC));
         assignment.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         Device device = assignment.getDevice();
@@ -86,13 +87,16 @@ rendendo il dispositivo nuovamente disponibile. Non deve essere possibile effett
 - l'assegnazione attualmente in corso per un determinato dispositivo.*/
 
     public List<DeviceOutputDto> getAllDeviceByEmployee(Long idEmployee) {
+        if(!deviceRepository.existsById(idEmployee)) throw new ResourceNotFoundException("Dipendente non trovato");
+
         List<DeviceOutputDto> deviceList = new ArrayList<>();
         assignmentRepository.findAllByEmployee_IdAndEndDateIsNull(idEmployee).forEach(assignment -> deviceList.add(deviceMapper.toOutputDto(assignment.getDevice())));
         return deviceList;
+
     }
 
     public AssignmentOutputDto getAssignmentByDevice(Long idDevice) {
-        return assignmentMapper.toOutputDto(assignmentRepository.findByDevice_IdAndEndDateIsNull(idDevice).orElseThrow(() -> new NoSuchElementException("Nessuna assegnazione per questo dispositivo")));
+        return assignmentMapper.toOutputDto(assignmentRepository.findByDevice_IdAndEndDateIsNull(idDevice).orElseThrow(() -> new ResourceNotFoundException("Nessuna assegnazione per questo dispositivo")));
     }
 
 
@@ -103,6 +107,6 @@ rendendo il dispositivo nuovamente disponibile. Non deve essere possibile effett
     }
 
     private Device getDevice(Long idDevice) {
-        return deviceRepository.findById(idDevice).orElseThrow(() -> new NoSuchElementException("Device non trovato"));
+        return deviceRepository.findById(idDevice).orElseThrow(() -> new ResourceNotFoundException("Device non trovato"));
     }
 }

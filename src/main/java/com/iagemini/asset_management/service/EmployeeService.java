@@ -2,6 +2,9 @@ package com.iagemini.asset_management.service;
 
 import com.iagemini.asset_management.dto.employee.EmployeeInputDto;
 import com.iagemini.asset_management.dto.employee.EmployeeOutputDto;
+import com.iagemini.asset_management.exception.customexception.BusinessRuleException;
+import com.iagemini.asset_management.exception.customexception.DuplicateResourceException;
+import com.iagemini.asset_management.exception.customexception.ResourceNotFoundException;
 import com.iagemini.asset_management.mapper.EmployeeMapper;
 import com.iagemini.asset_management.model.entity.Employee;
 import com.iagemini.asset_management.repository.AssignmentRepository;
@@ -11,7 +14,7 @@ import org.springframework.stereotype.Service;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.NoSuchElementException;
+
 
 @Service
 public class EmployeeService {
@@ -32,7 +35,7 @@ public class EmployeeService {
     public EmployeeOutputDto createEmployee(EmployeeInputDto inputDto) {
         Employee newEmployee;
         if (employeeRepository.existsByBadgeNumberIgnoreCase(inputDto.getBadgeNumber()) || employeeRepository.existsByEmailIgnoreCase(inputDto.getEmail()))
-            throw new IllegalArgumentException("Email o BadgeNumber già esistenti");
+            throw new DuplicateResourceException("Email o BadgeNumber già esistenti");
         newEmployee = employeeMapper.toEmployee(inputDto);
         newEmployee.setActive(Boolean.TRUE);
         newEmployee.setCreatedAt(OffsetDateTime.now(ZoneOffset.UTC));
@@ -42,7 +45,7 @@ public class EmployeeService {
     //getEmployeeById: recupera il dipendente o lancia eccezione se non trovato.
 
     public EmployeeOutputDto getEmployeeById(Long id) {
-        return employeeMapper.toOutputDto(employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Dipendente non trovato con id: " + id)));
+        return employeeMapper.toOutputDto(employeeRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Dipendente non trovato con id: " + id)));
     }
 
     //getAllActiveEmployees: restituisce solo i dipendenti attivi.
@@ -58,10 +61,10 @@ public class EmployeeService {
 
     //deactivateEmployee (soft delete): recupera il dipendente, controlla tramite AssignmentRepository che non abbia assegnazioni ancora aperte, imposta active = false, aggiorna updatedAt e salva.
     public EmployeeOutputDto deactivateEmployee(Long id) {
-        Employee employee = employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Dipendente non trovato con id: " + id));
+        Employee employee = employeeRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Dipendente non trovato con id: " + id));
         //controlla tramite assignmentrepository che non abbia assegnazioni ancora aperte
         if (!assignmentRepository.findAllByEmployee_IdAndEndDateIsNull(id).isEmpty())
-            throw new IllegalStateException("Il dipendente ha ancora dei dispositivi assegnati");
+            throw new BusinessRuleException("Il dipendente ha ancora dei dispositivi assegnati");
         employee.setActive(Boolean.FALSE);
         employee.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         return employeeMapper.toOutputDto(employeeRepository.save(employee));

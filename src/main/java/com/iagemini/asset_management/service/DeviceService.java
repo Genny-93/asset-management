@@ -2,6 +2,8 @@ package com.iagemini.asset_management.service;
 
 import com.iagemini.asset_management.dto.device.DeviceInputDto;
 import com.iagemini.asset_management.dto.device.DeviceOutputDto;
+import com.iagemini.asset_management.exception.customexception.DuplicateResourceException;
+import com.iagemini.asset_management.exception.customexception.ResourceNotFoundException;
 import com.iagemini.asset_management.mapper.DeviceMapper;
 import com.iagemini.asset_management.model.entity.Device;
 import com.iagemini.asset_management.model.entity.DeviceStatus;
@@ -11,7 +13,6 @@ import org.springframework.stereotype.Service;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 public class DeviceService {
@@ -28,7 +29,7 @@ public class DeviceService {
 
     public DeviceOutputDto createDevice(DeviceInputDto inputDto) {
         if (deviceRepository.existsBySerialNumberIgnoreCase(inputDto.getSerialNumber()))
-            throw new IllegalArgumentException("Serial Number già esistente");
+            throw new DuplicateResourceException("Serial Number già esistente");
 
         Device newDevice = deviceMapper.toDevice(inputDto);
 
@@ -41,7 +42,7 @@ public class DeviceService {
     //getDeviceById: recupera il dispositivo o lancia eccezione se non esiste.
 
     public DeviceOutputDto getDeviceById(Long id) {
-        return deviceMapper.toOutputDto(deviceRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Id del device non esiste")));
+        return deviceMapper.toOutputDto(deviceRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Id del device non esiste")));
     }
 
     //getDevicesByStatus: filtra per DeviceStatus.
@@ -57,7 +58,7 @@ public class DeviceService {
 
     public DeviceOutputDto updateDeviceStatus(Long id, DeviceStatus status) {
 
-        Device device = deviceRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Id del device non esiste"));
+        Device device = deviceRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Id del device non esiste"));
         device.setStatus(status);
         device.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         return deviceMapper.toOutputDto(deviceRepository.save(device));
