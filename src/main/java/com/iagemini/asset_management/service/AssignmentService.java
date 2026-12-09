@@ -72,7 +72,9 @@ rendendo il dispositivo nuovamente disponibile. Non deve essere possibile effett
 
     public AssignmentOutputDto deviceReturn(Long idAssignment) {
         Assignment assignment = assignmentRepository.findById(idAssignment).orElseThrow(() -> new ResourceNotFoundException("Assegnazione non trovata"));
+
         if (assignment.getEndDate() != null) throw new BusinessRuleException("Assegnazione già chiusa");
+
         assignment.setEndDate(OffsetDateTime.now(ZoneOffset.UTC));
         assignment.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         Device device = assignment.getDevice();
@@ -87,7 +89,7 @@ rendendo il dispositivo nuovamente disponibile. Non deve essere possibile effett
 - l'assegnazione attualmente in corso per un determinato dispositivo.*/
 
     public List<DeviceOutputDto> getAllDeviceByEmployee(Long idEmployee) {
-        if(!deviceRepository.existsById(idEmployee)) throw new ResourceNotFoundException("Dipendente non trovato");
+        if (!employeeRepository.existsById(idEmployee)) throw new ResourceNotFoundException("Dipendente non trovato");
 
         List<DeviceOutputDto> deviceList = new ArrayList<>();
         assignmentRepository.findAllByEmployee_IdAndEndDateIsNull(idEmployee).forEach(assignment -> deviceList.add(deviceMapper.toOutputDto(assignment.getDevice())));

@@ -46,11 +46,7 @@ public class EmployeeServiceTest {
     void getEmployeeById_whenEmployeeExists_returnEmployee() {
 
         //ARRANGE
-        Employee employee = new Employee();
-        employee.setId(1L);
-        employee.setName("Marco");
-        employee.setSurname("Rossi");
-        employee.setBadgeNumber("Badge-001");
+        Employee employee = createEmployee();
 
         EmployeeOutputDto outputDto = new EmployeeOutputDto();
         outputDto.setId(1L);
@@ -71,6 +67,7 @@ public class EmployeeServiceTest {
 
     }
 
+
     @Test
     void getEmployeeById_whenEmployeeDoesNotExist_throwResourceNotFoundException() {
         //Arrange
@@ -84,11 +81,7 @@ public class EmployeeServiceTest {
     @Test
     void createEmployee_whenEmployeeDoesNotExist_returnEmployee() {
         //Arrange
-        Employee employee = new Employee();
-        employee.setId(1L);
-        employee.setName("Marco");
-        employee.setSurname("Rossi");
-        employee.setBadgeNumber("Badge-001");
+        Employee employee = createEmployee();
 
         EmployeeOutputDto outputDto = new EmployeeOutputDto();
         outputDto.setId(1L);
@@ -129,7 +122,7 @@ public class EmployeeServiceTest {
         inputDto.setBadgeNumber("Badge-001");
 
 
-        when(employeeRepository.existsByBadgeNumberIgnoreCase(inputDto.getBadgeNumber())).thenReturn(true);
+        when(employeeRepository.existsByBadgeNumberIgnoreCase(inputDto.getBadgeNumber())).thenReturn(Boolean.TRUE);
 
         //Assert
 
@@ -162,11 +155,7 @@ public class EmployeeServiceTest {
     @Test
     void deactivateEmployee_whenEmployeeExists_returnEmployee() {
         //Arrange
-        Employee employee = new Employee();
-        employee.setId(1L);
-        employee.setName("Marco");
-        employee.setSurname("Rossi");
-        employee.setBadgeNumber("Badge-001");
+        Employee employee = createEmployee();
         employee.setActive(Boolean.TRUE);
 
         EmployeeOutputDto outputDto = new EmployeeOutputDto();
@@ -209,11 +198,7 @@ public class EmployeeServiceTest {
 
         Assignment assignment = new Assignment();
 
-        Employee employee = new Employee();
-        employee.setId(1L);
-        employee.setName("Marco");
-        employee.setSurname("Rossi");
-        employee.setBadgeNumber("Badge-001");
+        Employee employee = createEmployee();
 
         when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
         when(assignmentRepository.findAllByEmployee_IdAndEndDateIsNull(1L)).thenReturn(List.of(assignment));
@@ -271,5 +256,15 @@ public class EmployeeServiceTest {
         // Assert
         assertNotNull(result);
         assertTrue(result.isEmpty());
+    }
+
+
+    private static Employee createEmployee() {
+        Employee employee = new Employee();
+        employee.setId(1L);
+        employee.setName("Marco");
+        employee.setSurname("Rossi");
+        employee.setBadgeNumber("Badge-001");
+        return employee;
     }
 }
