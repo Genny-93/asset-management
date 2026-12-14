@@ -1,5 +1,6 @@
 package com.iagemini.asset_management.service;
 
+import com.iagemini.asset_management.dto.PageResponse;
 import com.iagemini.asset_management.dto.employee.EmployeeInputDto;
 import com.iagemini.asset_management.dto.employee.EmployeeOutputDto;
 import com.iagemini.asset_management.exception.customexception.BusinessRuleException;
@@ -9,12 +10,12 @@ import com.iagemini.asset_management.mapper.EmployeeMapper;
 import com.iagemini.asset_management.model.entity.Employee;
 import com.iagemini.asset_management.repository.AssignmentRepository;
 import com.iagemini.asset_management.repository.EmployeeRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.List;
-
 
 @Service
 public class EmployeeService {
@@ -50,12 +51,12 @@ public class EmployeeService {
 
     //getAllActiveEmployees: restituisce solo i dipendenti attivi.
 
-    public List<EmployeeOutputDto> getAllActiveEmployees() {
+    public PageResponse<EmployeeOutputDto> getAllActiveEmployees(Pageable pageable) {
 
-        return employeeRepository.findAllByActiveTrue()
-                .stream()
-                .map(employee -> employeeMapper.toOutputDto(employee))
-                .toList();
+        Page<EmployeeOutputDto> page = employeeRepository.findAllByActiveTrue(pageable)
+                .map(employee -> employeeMapper.toOutputDto(employee));
+
+        return new PageResponse<>(page);
 
     }
 

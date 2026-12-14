@@ -1,5 +1,6 @@
 package com.iagemini.asset_management.service;
 
+import com.iagemini.asset_management.dto.PageResponse;
 import com.iagemini.asset_management.dto.assignment.AssignmentOutputDto;
 import com.iagemini.asset_management.dto.device.DeviceOutputDto;
 import com.iagemini.asset_management.exception.customexception.BusinessRuleException;
@@ -18,6 +19,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -276,6 +281,144 @@ public class AssignmentServiceTest {
 
         assertThrows(ResourceNotFoundException.class, () -> assignmentService.getAllDeviceByEmployee(1L));
     }
+
+    @Test
+    public void getAssignmentHistoryByDevice_whenDeviceExists_returnAssignmentsPage() {
+        //arrange
+        OffsetDateTime date = OffsetDateTime.now(ZoneOffset.UTC);
+        Assignment ass1 = createAssignment();
+        ass1.setStartDate(OffsetDateTime.now(ZoneOffset.UTC));
+        Assignment ass2 = new Assignment();
+        ass2.setId(2L);
+        ass2.setEndDate(date);
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Assignment> page = new PageImpl<>(List.of(ass1, ass2), pageable, 2);
+
+        AssignmentOutputDto out1 = createOutputDto();
+        AssignmentOutputDto out2 = new AssignmentOutputDto();
+        out2.setId(2L);
+        out2.setEndDate(date);
+
+        when(assignmentRepository.findAllByDevice_Id(1L, pageable)).thenReturn(page);
+        when(assignmentMapper.toOutputDto(ass1)).thenReturn(out1);
+        when(assignmentMapper.toOutputDto(ass2)).thenReturn(out2);
+        when(deviceRepository.existsById(1L)).thenReturn(Boolean.TRUE);
+
+        //Act
+
+        PageResponse<AssignmentOutputDto> result = assignmentService.getAssignmentHistoryByDevice(1L, pageable);
+
+        assertNotNull(result);
+        assertEquals(2, result.getContent().size());
+        assertEquals(0, result.getPage());
+        assertEquals(10, result.getSize());
+        assertEquals(2, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertTrue(result.isLast());
+    }
+
+    @Test
+    public void getAssignmentHistoryByDevice_whenDeviceDoesNotExist_returnResourceNotFound() {
+        //arrange
+        Pageable pageable = PageRequest.of(0, 10);
+
+        when(deviceRepository.existsById(1L)).thenReturn(Boolean.FALSE);
+
+        //Act
+
+        assertThrows(ResourceNotFoundException.class, () -> assignmentService.getAssignmentHistoryByDevice(1L, pageable));
+
+        verify(assignmentRepository, never()).findAllByDevice_Id(1L, pageable);
+
+    }
+
+    @Test
+    public void getAssignmentHistoryByDevice_whenDeviceExists_returnEmptyAssignmentPage() {
+        //arrange
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Assignment> page = Page.empty(pageable);
+
+
+        when(assignmentRepository.findAllByDevice_Id(1L, pageable)).thenReturn(page);
+        when(deviceRepository.existsById(1L)).thenReturn(Boolean.TRUE);
+
+        //Act
+
+        PageResponse<AssignmentOutputDto> result = assignmentService.getAssignmentHistoryByDevice(1L, pageable);
+
+        assertNotNull(result);
+        assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void getAssignmentHistoryByEmployee_whenEmployeeExists_returnAssignmentsPage() {
+        //arrange
+        OffsetDateTime date = OffsetDateTime.now(ZoneOffset.UTC);
+        Assignment ass1 = createAssignment();
+        ass1.setStartDate(OffsetDateTime.now(ZoneOffset.UTC));
+        Assignment ass2 = new Assignment();
+        ass2.setId(2L);
+        ass2.setEndDate(date);
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Assignment> page = new PageImpl<>(List.of(ass1, ass2), pageable, 2);
+
+        AssignmentOutputDto out1 = createOutputDto();
+        AssignmentOutputDto out2 = new AssignmentOutputDto();
+        out2.setId(2L);
+        out2.setEndDate(date);
+
+        when(assignmentRepository.findAllByEmployee_Id(1L, pageable)).thenReturn(page);
+        when(assignmentMapper.toOutputDto(ass1)).thenReturn(out1);
+        when(assignmentMapper.toOutputDto(ass2)).thenReturn(out2);
+        when(employeeRepository.existsById(1L)).thenReturn(Boolean.TRUE);
+
+        //Act
+
+        PageResponse<AssignmentOutputDto> result = assignmentService.getAssignmentHistoryByEmployee(1L, pageable);
+
+        assertNotNull(result);
+        assertEquals(2, result.getContent().size());
+        assertEquals(0, result.getPage());
+        assertEquals(10, result.getSize());
+        assertEquals(2, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertTrue(result.isLast());
+    }
+
+    @Test
+    public void getAssignmentHistoryByEmployee_whenEmployeeExists_returnEmptyAssignmentPage() {
+        //arrange
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Assignment> page = Page.empty(pageable);
+
+
+        when(assignmentRepository.findAllByEmployee_Id(1L, pageable)).thenReturn(page);
+        when(employeeRepository.existsById(1L)).thenReturn(Boolean.TRUE);
+
+        //Act
+
+        PageResponse<AssignmentOutputDto> result = assignmentService.getAssignmentHistoryByEmployee(1L, pageable);
+
+        assertNotNull(result);
+        assertTrue(result.getContent().isEmpty());
+    }
+
+    @Test
+    public void getAssignmentHistoryByEmployee_whenEmployeeDoesNotExist_returnResourceNotFound() {
+        //arrange
+        Pageable pageable = PageRequest.of(0, 10);
+
+        when(employeeRepository.existsById(1L)).thenReturn(Boolean.FALSE);
+
+        //Act
+
+        assertThrows(ResourceNotFoundException.class, () -> assignmentService.getAssignmentHistoryByEmployee(1L, pageable));
+
+        verify(assignmentRepository, never()).findAllByEmployee_Id(1L, pageable);
+    }
+
 
     private static AssignmentOutputDto createOutputDto() {
         AssignmentOutputDto outputDto = new AssignmentOutputDto();

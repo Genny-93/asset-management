@@ -1,9 +1,13 @@
 package com.iagemini.asset_management.controller;
 
+import com.iagemini.asset_management.dto.PageResponse;
 import com.iagemini.asset_management.dto.employee.EmployeeInputDto;
 import com.iagemini.asset_management.dto.employee.EmployeeOutputDto;
 import com.iagemini.asset_management.service.EmployeeService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -38,8 +42,10 @@ public class EmployeeController {
 
     //Consultare l'elenco di tutti i dipendenti attivi.
     @GetMapping()
-    public ResponseEntity<List<EmployeeOutputDto>> getAllActiveEmployees() {
-        return ResponseEntity.ok(employeeService.getAllActiveEmployees());
+    public ResponseEntity<PageResponse<EmployeeOutputDto>> getAllActiveEmployees(
+            @PageableDefault(page = 0, size = 10, sort = "createdAt", direction = Sort.Direction.DESC)
+            Pageable pageable) {
+        return ResponseEntity.ok(employeeService.getAllActiveEmployees(pageable));
     }
 
     //Disattivare un dipendente.

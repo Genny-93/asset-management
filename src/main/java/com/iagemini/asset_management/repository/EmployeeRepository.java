@@ -2,6 +2,8 @@ package com.iagemini.asset_management.repository;
 
 
 import com.iagemini.asset_management.model.entity.Employee;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -14,6 +16,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByBadgeNumberIgnoreCase(String badgeNumber);
 
-    List<Employee> findAllByActiveTrue();
+    Page<Employee> findAllByActiveTrue(Pageable pageable);
 
 }

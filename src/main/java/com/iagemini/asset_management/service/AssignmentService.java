@@ -1,6 +1,7 @@
 package com.iagemini.asset_management.service;
 
 
+import com.iagemini.asset_management.dto.PageResponse;
 import com.iagemini.asset_management.dto.assignment.AssignmentOutputDto;
 import com.iagemini.asset_management.dto.device.DeviceOutputDto;
 import com.iagemini.asset_management.exception.customexception.BusinessRuleException;
@@ -15,6 +16,8 @@ import com.iagemini.asset_management.repository.AssignmentRepository;
 import com.iagemini.asset_management.repository.DeviceRepository;
 import com.iagemini.asset_management.repository.EmployeeRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
@@ -99,6 +102,26 @@ rendendo il dispositivo nuovamente disponibile. Non deve essere possibile effett
 
     public AssignmentOutputDto getAssignmentByDevice(Long idDevice) {
         return assignmentMapper.toOutputDto(assignmentRepository.findByDevice_IdAndEndDateIsNull(idDevice).orElseThrow(() -> new ResourceNotFoundException("Nessuna assegnazione per questo dispositivo")));
+    }
+
+
+    //Consultazione delle assegnazioni attive e non attive per un singolo dipendente
+    public PageResponse<AssignmentOutputDto> getAssignmentHistoryByEmployee(Long employeeId, Pageable pageable) {
+        if (!employeeRepository.existsById(employeeId)) throw new ResourceNotFoundException("Dipendente non trovato");
+        Page<AssignmentOutputDto> page = assignmentRepository.findAllByEmployee_Id(employeeId, pageable)
+                .map(assignment -> assignmentMapper.toOutputDto(assignment));
+
+        return new PageResponse<>(page);
+
+    }
+
+    //Consultazione delle assegnazioni attive e non attive per un singolo device
+    public PageResponse<AssignmentOutputDto> getAssignmentHistoryByDevice(Long deviceId, Pageable pageable) {
+        if (!deviceRepository.existsById(deviceId)) throw new ResourceNotFoundException("Device non trovato");
+        Page<AssignmentOutputDto> page = assignmentRepository.findAllByDevice_Id(deviceId, pageable)
+                .map(assignment -> assignmentMapper.toOutputDto(assignment));
+
+        return new PageResponse<>(page);
     }
 
 

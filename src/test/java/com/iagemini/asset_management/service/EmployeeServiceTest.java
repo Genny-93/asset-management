@@ -1,5 +1,6 @@
 package com.iagemini.asset_management.service;
 
+import com.iagemini.asset_management.dto.PageResponse;
 import com.iagemini.asset_management.dto.employee.EmployeeInputDto;
 import com.iagemini.asset_management.dto.employee.EmployeeOutputDto;
 import com.iagemini.asset_management.exception.customexception.BusinessRuleException;
@@ -15,6 +16,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 
 import java.util.List;
@@ -210,7 +215,7 @@ public class EmployeeServiceTest {
     }
 
     @Test
-    void getAllActiveEmployees_whenActiveEmployeesExist_returnEmployeeList() {
+    void getAllActiveEmployees_whenActiveEmployeesExist_returnEmployeePage() {
 
         // Arrange
         Employee emp1 = new Employee();
@@ -223,6 +228,9 @@ public class EmployeeServiceTest {
         emp2.setName("Luca");
         emp2.setActive(Boolean.TRUE);
 
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Employee> employeePage = new PageImpl<>(List.of(emp1, emp2), pageable, 2);
+
         EmployeeOutputDto dto1 = new EmployeeOutputDto();
         dto1.setId(1L);
         dto1.setName("Marco");
@@ -231,31 +239,38 @@ public class EmployeeServiceTest {
         dto2.setId(2L);
         dto2.setName("Luca");
 
-        when(employeeRepository.findAllByActiveTrue()).thenReturn(List.of(emp1, emp2));
+        when(employeeRepository.findAllByActiveTrue(pageable)).thenReturn(employeePage);
         when(employeeMapper.toOutputDto(emp1)).thenReturn(dto1);
         when(employeeMapper.toOutputDto(emp2)).thenReturn(dto2);
 
         // Act
-        List<EmployeeOutputDto> result = employeeService.getAllActiveEmployees();
+        PageResponse<EmployeeOutputDto> result = employeeService.getAllActiveEmployees(pageable);
 
         // Assert
         assertNotNull(result);
-        assertEquals(2, result.size());
-        assertEquals("Marco", result.get(0).getName());
-        assertEquals("Luca", result.get(1).getName());
+        assertEquals(2, result.getContent().size());
+        assertEquals("Marco", result.getContent().get(0).getName());
+        assertEquals("Luca", result.getContent().get(1).getName());
+        assertEquals(0, result.getPage());
+        assertEquals(10, result.getSize());
+        assertEquals(2, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertTrue(result.isLast());
     }
 
     @Test
-    void getAllActiveEmployees_whenNoActiveEmployeesExist_returnEmptyList() {
+    void getAllActiveEmployees_whenNoActiveEmployeesExist_returnEmptyEmployeePage() {
         // Arrange
-        when(employeeRepository.findAllByActiveTrue()).thenReturn(List.of());
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Employee> employeePage = Page.empty(pageable);
+        when(employeeRepository.findAllByActiveTrue(pageable)).thenReturn(employeePage);
 
         // Act
-        List<EmployeeOutputDto> result = employeeService.getAllActiveEmployees();
+        PageResponse<EmployeeOutputDto> result = employeeService.getAllActiveEmployees(pageable);
 
         // Assert
         assertNotNull(result);
-        assertTrue(result.isEmpty());
+        assertTrue(result.getContent().isEmpty());
     }
 
 

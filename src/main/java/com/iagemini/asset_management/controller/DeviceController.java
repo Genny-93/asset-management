@@ -5,7 +5,6 @@ import com.iagemini.asset_management.dto.device.DeviceOutputDto;
 import com.iagemini.asset_management.model.entity.DeviceStatus;
 import com.iagemini.asset_management.service.DeviceService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -38,13 +37,13 @@ public class DeviceController {
 
     //Consultare l'elenco dei dispositivi filtrati per stato.
     @GetMapping()
-    public ResponseEntity<List<DeviceOutputDto>> getDevicesByStatus(@RequestParam @NotNull DeviceStatus status) {
+    public ResponseEntity<List<DeviceOutputDto>> getDevicesByStatus(@RequestParam DeviceStatus status) {
         return ResponseEntity.ok(deviceService.getDevicesByStatus(status));
     }
 
     //Aggiornare lo stato di un dispositivo.
     @PatchMapping("{id}/status")
-    public ResponseEntity<DeviceOutputDto> updateDeviceStatus(@PathVariable Long id, @RequestParam @NotNull DeviceStatus status) {
+    public ResponseEntity<DeviceOutputDto> updateDeviceStatus(@PathVariable Long id, @RequestParam DeviceStatus status) {
         return ResponseEntity.ok(deviceService.updateDeviceStatus(id, status));
     }
 
