@@ -1,5 +1,6 @@
 package com.iagemini.asset_management.service;
 
+import com.iagemini.asset_management.dto.PageResponse;
 import com.iagemini.asset_management.dto.device.DeviceInputDto;
 import com.iagemini.asset_management.dto.device.DeviceOutputDto;
 import com.iagemini.asset_management.exception.customexception.DuplicateResourceException;
@@ -8,7 +9,12 @@ import com.iagemini.asset_management.mapper.DeviceMapper;
 import com.iagemini.asset_management.model.entity.Device;
 import com.iagemini.asset_management.model.entity.DeviceStatus;
 import com.iagemini.asset_management.repository.DeviceRepository;
+import com.iagemini.asset_management.repository.specification.DeviceSpecification;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -62,6 +68,23 @@ public class DeviceService {
         device.setStatus(status);
         device.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         return deviceMapper.toOutputDto(deviceRepository.save(device));
+
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<DeviceOutputDto> searchDevices(DeviceStatus status, String brand, String model, String serialNumber, String type, Pageable pageable) {
+
+        Specification<Device> spec = Specification.unrestricted();
+
+        spec = spec.and(DeviceSpecification.hasStatus(status))
+                .and(DeviceSpecification.brandContains(brand))
+                .and(DeviceSpecification.modelContains(model))
+                .and(DeviceSpecification.serialNumberContains(serialNumber))
+                .and(DeviceSpecification.typeContains(type));
+
+        Page<DeviceOutputDto> result = deviceRepository.findAll(spec, pageable).map(device -> deviceMapper.toOutputDto(device));
+
+        return new PageResponse<>(result);
 
     }
 

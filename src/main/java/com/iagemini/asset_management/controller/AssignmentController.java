@@ -69,4 +69,5 @@ public class AssignmentController {
         return ResponseEntity.ok(assignmentService.getAssignmentHistoryByDevice(deviceId, pageable));
     }
 
+
 }

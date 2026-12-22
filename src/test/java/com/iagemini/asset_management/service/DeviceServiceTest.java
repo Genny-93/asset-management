@@ -1,6 +1,7 @@
 package com.iagemini.asset_management.service;
 
 
+import com.iagemini.asset_management.dto.PageResponse;
 import com.iagemini.asset_management.dto.device.DeviceInputDto;
 import com.iagemini.asset_management.dto.device.DeviceOutputDto;
 import com.iagemini.asset_management.exception.customexception.DuplicateResourceException;
@@ -11,9 +12,15 @@ import com.iagemini.asset_management.model.entity.DeviceStatus;
 import com.iagemini.asset_management.repository.DeviceRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -163,6 +170,123 @@ public class DeviceServiceTest {
         assertEquals(2, result.size());
         assertEquals("Philips", result.get(0).getBrand());
         assertEquals("Sony", result.get(1).getBrand());
+    }
+
+    @Test
+    void searchDevices_whenFiltersMatchDevices_returnDevicePage() {
+        // Arrange
+        Device device1 = createDevice();
+        device1.setStatus(DeviceStatus.AVAILABLE);
+
+        Device device2 = new Device();
+        device2.setId(2L);
+        device2.setBrand("Philips");
+        device2.setModel("Monitor");
+        device2.setType("Elettronica");
+        device2.setSerialNumber("ABCD01");
+        device2.setStatus(DeviceStatus.AVAILABLE);
+
+        DeviceOutputDto out1 = createOutputDto();
+
+        DeviceOutputDto out2 = new DeviceOutputDto();
+        out2.setId(2L);
+        out2.setBrand("Philips");
+        out2.setModel("Monitor");
+        out2.setType("Elettronica");
+        out2.setSerialNumber("ABCD01");
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Device> page = new PageImpl<>(List.of(device1, device2), pageable, 2);
+
+        when(deviceRepository.findAll(ArgumentMatchers.<Specification<Device>>any(), eq(pageable))).thenReturn(page);
+        when(deviceMapper.toOutputDto(device1)).thenReturn(out1);
+        when(deviceMapper.toOutputDto(device2)).thenReturn(out2);
+
+        // Act
+        PageResponse<DeviceOutputDto> result = deviceService.searchDevices(
+                DeviceStatus.AVAILABLE, "phil", "t", "abcd", "elett", pageable
+        );
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(2, result.getContent().size());
+        assertEquals(1L, result.getContent().get(0).getId());
+        assertEquals("Philips", result.getContent().get(0).getBrand());
+        assertEquals(2L, result.getContent().get(1).getId());
+        assertEquals("Philips", result.getContent().get(1).getBrand());
+
+        assertEquals(0, result.getPage());
+        assertEquals(10, result.getSize());
+        assertEquals(2, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertTrue(result.isLast());
+
+        verify(deviceRepository, times(1)).findAll(ArgumentMatchers.<Specification<Device>>any(), eq(pageable));
+    }
+
+    @Test
+    void searchDevices_whenNoFiltersProvided_returnAllDevicesPage() {
+        // Arrange
+        Device device1 = createDevice();
+        Device device2 = new Device();
+        device2.setId(2L);
+        device2.setBrand("Sony");
+        device2.setSerialNumber("ABCD01");
+
+        DeviceOutputDto out1 = createOutputDto();
+        DeviceOutputDto out2 = new DeviceOutputDto();
+        out2.setId(2L);
+        out2.setBrand("Sony");
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Device> page = new PageImpl<>(List.of(device1, device2), pageable, 2);
+
+        when(deviceRepository.findAll(ArgumentMatchers.<Specification<Device>>any(), eq(pageable))).thenReturn(page);
+        when(deviceMapper.toOutputDto(device1)).thenReturn(out1);
+        when(deviceMapper.toOutputDto(device2)).thenReturn(out2);
+
+        // Act
+        PageResponse<DeviceOutputDto> result = deviceService.searchDevices(null, null, null, null, null, pageable);
+
+        // Assert
+        assertNotNull(result);
+        assertEquals(2, result.getContent().size());
+        assertEquals("Philips", result.getContent().get(0).getBrand());
+        assertEquals("Sony", result.getContent().get(1).getBrand());
+
+        assertEquals(0, result.getPage());
+        assertEquals(10, result.getSize());
+        assertEquals(2, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertTrue(result.isLast());
+
+        verify(deviceRepository, times(1)).findAll(ArgumentMatchers.<Specification<Device>>any(), eq(pageable));
+    }
+
+    @Test
+    void searchDevices_whenNoDevicesMatch_returnEmptyPage() {
+        // Arrange
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Device> emptyPage = Page.empty(pageable);
+
+        when(deviceRepository.findAll(ArgumentMatchers.<Specification<Device>>any(), eq(pageable))).thenReturn(emptyPage);
+
+        // Act
+        PageResponse<DeviceOutputDto> result = deviceService.searchDevices(
+                DeviceStatus.DISMISSED, "MarcaInesistente", null, null, null, pageable
+        );
+
+        // Assert
+        assertNotNull(result);
+        assertTrue(result.getContent().isEmpty());
+        assertEquals(0, result.getPage());
+        assertEquals(10, result.getSize());
+        assertEquals(0, result.getTotalElements());
+        assertEquals(0, result.getTotalPages());
+        assertTrue(result.isLast());
+
+        verify(deviceRepository, times(1)).findAll(ArgumentMatchers.<Specification<Device>>any(), eq(pageable));
+        verify(deviceMapper, never()).toOutputDto(any(Device.class));
     }
 
     private static DeviceOutputDto createOutputDto() {
